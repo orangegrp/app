@@ -60,7 +60,7 @@
     "hono": "^4.12.9",
     "html5-qrcode": "^2.3.8",
     "input-otp": "^1.4.2",
-    "isomorphic-dompurify": "^3.12.0",
+    "isomorphic-dompurify": "2.26.0",
     "jose": "^6.2.2",
     "jszip": "^3.10.1",
     "lowlight": "^3.3.0",

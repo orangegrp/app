@@ -474,6 +474,47 @@ html {
   animation: title-marquee 12s linear infinite;
 }
 
+@keyframes sunset-status-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.sunset-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: sunset-status-marquee 58s linear infinite;
+}
+
+.sunset-marquee-copy {
+  padding-right: 4rem;
+}
+
+.sunset-marquee:hover .sunset-marquee-track,
+.sunset-marquee:focus-within .sunset-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sunset-marquee-track {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    animation: none;
+  }
+
+  .sunset-marquee-copy {
+    width: 100%;
+    flex-wrap: wrap;
+    padding-right: 1rem;
+    white-space: normal;
+  }
+
+  .sunset-marquee-copy[aria-hidden='true'] {
+    display: none;
+  }
+}
+
 .glass-nav-content,
 [data-viewport="false"] [data-slot="navigation-menu-content"],
 .glass-popover {

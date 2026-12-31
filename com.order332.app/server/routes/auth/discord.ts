@@ -12,7 +12,11 @@ import {
   verifyDiscordLinkToken,
 } from '@/server/lib/jwt'
 import { hmacSign, sha256, randomBase64url, safeCompare } from '@/server/lib/crypto'
-import { canUnlinkDiscord } from '@/server/lib/login-methods'
+import {
+  canUnlinkDiscord,
+  isLoginMethodAllowed,
+  isLoginMethodEnabled,
+} from '@/server/lib/login-methods'
 import { getLocationFromRequest } from '@/server/lib/geoip'
 import type { HonoEnv } from '@/server/lib/types'
 
@@ -106,6 +110,10 @@ discordRoutes.get('/', async (c) => {
   const isPwa = c.req.query('isPwa') === 'true'
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+
+  if (!linkJwt && !isLoginMethodEnabled('discord')) {
+    return c.redirect(`${appUrl}/login?error=method_disabled`)
+  }
 
   let linkUserId = ''
   if (linkJwt) {
@@ -220,6 +228,11 @@ discordRoutes.get('/callback', async (c) => {
     return c.redirect(`${appUrl}/login?error=invalid_state`)
   }
 
+  if (!linkUserId && !isLoginMethodEnabled('discord')) {
+    await releaseInviteIfSignupOAuthAborted(signed)
+    return c.redirect(`${appUrl}/login?error=method_disabled`)
+  }
+
   setCookie(c, OAUTH_LINK_RETURN_COOKIE, '', { maxAge: 0, path: '/' })
 
   const isPwa = isPwaStr === '1'
@@ -300,7 +313,7 @@ discordRoutes.get('/callback', async (c) => {
       return c.redirect(`${appUrl}/login?error=account_disabled`)
     }
 
-    if (!user.loginDiscordEnabled) {
+    if (!isLoginMethodAllowed(user, 'discord')) {
       return c.redirect(`${appUrl}/login?error=method_disabled`)
     }
 

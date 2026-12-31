@@ -5,17 +5,15 @@ import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useAuthStore } from "@/lib/auth-store"
-import { hardNavigateTo } from "@/lib/hard-navigation"
 import { consumePostLoginRedirect } from "@/lib/qr-login-redirect"
 import { isPWAContext } from "@/lib/pwa"
-import { MagicLinkForm } from "./MagicLinkForm"
 import { capture, captureException, identify } from "@/lib/analytics"
 import { Spinner } from "@/components/ui/spinner"
 
 const isDev =
   process.env.NODE_ENV === "development" &&
   process.env.NEXT_PUBLIC_DEV_LOGIN_ENABLED === "true"
-type Tab = "passkey" | "discord" | "magic" | "qr"
+type Tab = "passkey" | "qr"
 
 const QRLoginPanel = dynamic(
   () => import("./QRLoginPanel").then((mod) => mod.QRLoginPanel),
@@ -29,22 +27,6 @@ const QRLoginPanel = dynamic(
   }
 )
 
-function DiscordIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 64 48"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path
-        d="M40.575 0C39.9562 1.09866 39.4006 2.2352 38.8954 3.397C34.0967 2.67719 29.2096 2.67719 24.3982 3.397C23.9057 2.2352 23.3374 1.09866 22.7186 0C18.2104 0.770324 13.8157 2.12155 9.64839 4.02841C1.38951 16.2652 -0.845688 28.1863 0.265599 39.9432C5.10222 43.517 10.5197 46.2447 16.2909 47.9874C17.5916 46.2447 18.7407 44.3883 19.7257 42.4562C17.8568 41.7616 16.0509 40.8903 14.3208 39.88C14.7755 39.5517 15.2175 39.2107 15.6468 38.8824C25.7873 43.6559 37.5316 43.6559 47.6847 38.8824C48.1141 39.236 48.5561 39.577 49.0107 39.88C47.2806 40.9029 45.4748 41.7616 43.5931 42.4688C44.5781 44.4009 45.7273 46.2573 47.028 48C52.7991 46.2573 58.2167 43.5422 63.0533 39.9684C64.3666 26.3299 60.8055 14.5099 53.6452 4.04104C49.4905 2.13418 45.0959 0.782952 40.5876 0.0252565L40.575 0ZM21.1401 32.7072C18.0209 32.7072 15.4321 29.8785 15.4321 26.3804C15.4321 22.8824 17.9199 20.041 21.1275 20.041C24.3351 20.041 26.886 22.895 26.8354 26.3804C26.7849 29.8658 24.3224 32.7072 21.1401 32.7072ZM42.1788 32.7072C39.047 32.7072 36.4834 29.8785 36.4834 26.3804C36.4834 22.8824 38.9712 20.041 42.1788 20.041C45.3864 20.041 47.9246 22.895 47.8741 26.3804C47.8236 29.8658 45.3611 32.7072 42.1788 32.7072Z"
-        fill="white"
-      />
-    </svg>
-  )
-}
 function KeyIcon() {
   return (
     <svg
@@ -88,26 +70,6 @@ function QRIcon() {
     </svg>
   )
 }
-function MailIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      aria-hidden="true"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"
-      />
-    </svg>
-  )
-}
-
 function decodeToken(token: string) {
   const [, b64] = token.split(".")
   return JSON.parse(atob(b64.replace(/-/g, "+").replace(/_/g, "/"))) as {
@@ -210,11 +172,6 @@ export function LoginCard() {
     capture("login_method_selected", { method: tab })
   }
 
-  const handleDiscordLogin = () => {
-    capture("discord_login_initiated", { is_pwa: isPWAContext() })
-    hardNavigateTo(`/api/auth/discord?isPwa=${isPWAContext()}`)
-  }
-
   const handlePasskeyLogin = async () => {
     if (!window.PublicKeyCredential) {
       setPasskeyError("Passkeys are not supported on this device.")
@@ -315,8 +272,6 @@ export function LoginCard() {
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "passkey", label: "Passkey", icon: <KeyIcon /> },
-    { id: "discord", label: "Discord", icon: <DiscordIcon /> },
-    { id: "magic", label: "Magic Link", icon: <MailIcon /> },
     { id: "qr", label: "QR Code", icon: <QRIcon /> },
   ]
 
@@ -401,7 +356,7 @@ export function LoginCard() {
       ) : (
         <>
           {/* Tab selector */}
-          <div className="mb-6 grid grid-cols-4 gap-1 rounded-xl border border-white/10 bg-white/[0.06] p-1">
+          <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/[0.06] p-1">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -441,32 +396,6 @@ export function LoginCard() {
                 </p>
               )}
             </div>
-          )}
-
-          {activeTab === "discord" && (
-            <div className="flex flex-col gap-3">
-              <p className="text-center text-xs tracking-wider text-muted-foreground">
-                Sign in with your Discord account
-              </p>
-              <button
-                onClick={handleDiscordLogin}
-                className="glass-button flex w-full items-center justify-center gap-3 rounded-xl px-6 py-3.5 text-sm tracking-widest text-white"
-                style={{
-                  background: "#5865F2",
-                  borderTopColor: "oklch(1 0 0 / 20%)",
-                  borderLeftColor: "oklch(1 0 0 / 12%)",
-                  borderRightColor: "oklch(0 0 0 / 10%)",
-                  borderBottomColor: "oklch(0 0 0 / 20%)",
-                }}
-              >
-                <DiscordIcon />
-                Continue with Discord
-              </button>
-            </div>
-          )}
-
-          {activeTab === "magic" && (
-            <MagicLinkForm onFatalError={setFatalError} />
           )}
 
           {activeTab === "qr" && (

@@ -3,7 +3,15 @@ import type { User } from '@/server/lib/types'
 
 export type LoginMethodKey = 'passkey' | 'discord' | 'magic' | 'qr'
 
+const DISABLED_LOGIN_METHODS = new Set<LoginMethodKey>(['discord', 'magic'])
+
+export function isLoginMethodEnabled(method: LoginMethodKey): boolean {
+  return !DISABLED_LOGIN_METHODS.has(method)
+}
+
 export function isLoginMethodAllowed(user: User, method: LoginMethodKey): boolean {
+  if (!isLoginMethodEnabled(method)) return false
+
   switch (method) {
     case 'passkey':
       return user.loginPasskeyEnabled
@@ -29,12 +37,13 @@ export function mergeLoginMethodFlags(user: User, patch: LoginMethodsPatch): Log
     loginMagicEnabled: patch.loginMagicEnabled ?? user.loginMagicEnabled,
     loginQrEnabled: patch.loginQrEnabled ?? user.loginQrEnabled,
   }
-  if (
-    !next.loginPasskeyEnabled &&
-    !next.loginDiscordEnabled &&
-    !next.loginMagicEnabled &&
-    !next.loginQrEnabled
-  ) {
+  const enabledMethods = [
+    ['passkey', next.loginPasskeyEnabled],
+    ['discord', next.loginDiscordEnabled],
+    ['magic', next.loginMagicEnabled],
+    ['qr', next.loginQrEnabled],
+  ] as const
+  if (!enabledMethods.some(([method, enabled]) => isLoginMethodEnabled(method) && enabled)) {
     throw new Error('At least one sign-in method must remain enabled')
   }
   return next

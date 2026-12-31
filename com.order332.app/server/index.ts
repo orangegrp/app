@@ -75,15 +75,17 @@ function isBotIdAllowlisted(method: string, pathname: string): boolean {
   return false
 }
 
-// Schema validation on cold start (non-blocking)
-let schemaValidated = false
+// Keep requests from racing schema changes during cold start.
+let schemaValidation: Promise<void> | null = null
 app.use("*", async (_c, next) => {
-  if (!schemaValidated) {
-    schemaValidated = true
-    db.validateAndMigrateSchema().catch((err: unknown) => {
+  if (!schemaValidation) {
+    schemaValidation = db.validateAndMigrateSchema().catch((err: unknown) => {
       console.error("[DB] Schema validation failed:", err)
+      schemaValidation = null
+      throw err
     })
   }
+  await schemaValidation
   return next()
 })
 

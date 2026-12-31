@@ -753,7 +753,7 @@ export default function SettingsPage() {
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs tracking-wider text-muted-foreground">
-                Connect your Discord account for sign-in and avatar.
+                Connect your Discord account for your avatar.
               </p>
               <button
                 type="button"
@@ -773,8 +773,9 @@ export default function SettingsPage() {
         <div className="glass-card mb-6 rounded-2xl p-6">
           <p className="card-label mb-2">Sign-in methods</p>
           <p className="mb-4 text-xs tracking-wider text-muted-foreground">
-            Turn off methods you do not want to allow (like freezing a card). At
-            least one must stay on.
+            Configure the sign-in methods available to your account. Discord
+            and magic link sign-in are currently disabled. At least one
+            available method must stay on.
           </p>
           {methodsError && (
             <p
@@ -796,16 +797,6 @@ export default function SettingsPage() {
                     key: "loginPasskeyEnabled" as const,
                     label: "Passkey",
                     desc: "Security keys and platform authenticators",
-                  },
-                  {
-                    key: "loginDiscordEnabled" as const,
-                    label: "Discord",
-                    desc: "Sign in with Discord OAuth",
-                  },
-                  {
-                    key: "loginMagicEnabled" as const,
-                    label: "Magic link",
-                    desc: "Links sent by the community bot",
                   },
                   {
                     key: "loginQrEnabled" as const,

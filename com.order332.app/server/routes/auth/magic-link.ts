@@ -5,7 +5,7 @@ import { setCookie } from 'hono/cookie'
 import { db } from '@/server/db'
 import { signAccessToken, signRefreshToken, getRefreshTokenExpiry } from '@/server/lib/jwt'
 import { sha256, randomBase64url, safeCompare } from '@/server/lib/crypto'
-import { isLoginMethodAllowed } from '@/server/lib/login-methods'
+import { isLoginMethodAllowed, isLoginMethodEnabled } from '@/server/lib/login-methods'
 import { rateLimit } from '@/server/middleware/rate-limit'
 import { MAGIC_LINK_RATE_LIMIT } from '@/server/lib/constants'
 import { getLocationFromRequest } from '@/server/lib/geoip'
@@ -32,6 +32,10 @@ magicLinkRoutes.post('/generate', rateLimit(MAGIC_LINK_RATE_LIMIT.max, MAGIC_LIN
 
   if (!authHeader?.startsWith('Bearer ') || !safeCompare(authHeader.slice(7), botSecret)) {
     return c.json({ error: 'Unauthorized' }, 401)
+  }
+
+  if (!isLoginMethodEnabled('magic')) {
+    return c.json({ error: 'Sign-in method disabled' }, 410)
   }
 
   const body = await c.req.json().catch(() => null)

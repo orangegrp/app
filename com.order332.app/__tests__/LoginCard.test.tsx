@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import { LoginCard } from '../components/auth/LoginCard'
 
@@ -22,10 +22,6 @@ vi.mock('next/image', () => ({
 vi.mock('@/lib/pwa', () => ({ isPWAContext: () => false }))
 vi.mock('../lib/pwa', () => ({ isPWAContext: () => false }))
 
-const mockHardNavigateTo = vi.fn()
-vi.mock('@/lib/hard-navigation', () => ({
-  hardNavigateTo: (url: string) => mockHardNavigateTo(url),
-}))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
 vi.mock('@/lib/analytics', () => ({
@@ -36,7 +32,6 @@ vi.mock('@/lib/analytics', () => ({
 
 describe('LoginCard', () => {
   beforeEach(() => {
-    mockHardNavigateTo.mockClear()
     Object.defineProperty(window, 'location', {
       writable: true,
       value: { href: '' },
@@ -53,35 +48,10 @@ describe('LoginCard', () => {
     expect(screen.getByRole('button', { name: /sign in with passkey/i })).toBeTruthy()
   })
 
-  it('renders Discord tab and shows Discord button when clicked', () => {
+  it('does not offer Discord or magic link sign-in', () => {
     render(<LoginCard />)
-    const discordTab = screen.getByRole('button', { name: /discord/i })
-    fireEvent.click(discordTab)
-    expect(screen.getByRole('button', { name: /continue with discord/i })).toBeTruthy()
-  })
-
-  it('navigates to Discord OAuth on Discord button click', () => {
-    render(<LoginCard />)
-    // click Discord tab
-    const discordTab = screen.getAllByRole('button').find((b) => b.textContent?.includes('Discord'))
-    if (discordTab) fireEvent.click(discordTab)
-    const discordBtn = screen.getByRole('button', { name: /continue with discord/i })
-    fireEvent.click(discordBtn)
-    expect(mockHardNavigateTo).toHaveBeenCalledWith(expect.stringContaining('/api/auth/discord'))
-  })
-
-  it('renders magic link form when Magic Link tab is clicked', () => {
-    render(<LoginCard />)
-    const magicTab = screen.getAllByRole('button').find((b) => b.textContent?.includes('Magic Link'))
-    if (magicTab) fireEvent.click(magicTab)
-    expect(screen.getByPlaceholderText(/paste your magic link token/i)).toBeTruthy()
-  })
-
-  it('magic link submit button is initially disabled (empty input)', () => {
-    render(<LoginCard />)
-    const magicTab = screen.getAllByRole('button').find((b) => b.textContent?.includes('Magic Link'))
-    if (magicTab) fireEvent.click(magicTab)
-    expect(screen.getByRole('button', { name: /verify token/i })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /discord/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /magic link/i })).toBeNull()
   })
 
   it('shows register link at the bottom', () => {
